@@ -1,19 +1,25 @@
 package com.ice1.client.utilities;
 
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PositionPath;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class VehicleManager {
     private static VehicleManager vehicle = null;
     private Minecraft client;
     private AbstractClientPlayer player;
+    private Vec3 loggedMovement = new Vec3(0,0,0);
 
     private VehicleManager(){
         client = Minecraft.getInstance();
@@ -33,36 +39,17 @@ public class VehicleManager {
         //and check if velocity is above 0
         Entity vehicle = player.getVehicle();
         if(vehicle == null) return;
-        if(canAutoJump(vehicle) && (getVehicleVel(vehicle) != 0)){
-            addJumpBoostVector(vehicle);
+        if(vehicle.horizontalCollision && (getVehicleVel(vehicle) > 0)){
+            addJumpBoostVector(vehicle, loggedMovement);
         }
-    }
-
-    private boolean canAutoJump(Entity mainVehicle){
-        //crate a bounding box around the boat that expands 1 block in all directions
-        boolean hasValidCollision = false;
-        AABB collisionArea = mainVehicle.getBoundingBox().inflate(1,0,1);
-        //Iterate through the corners and check if any of the blocks are currently being collided with
-        for(BlockPos indexedBlock : BlockPos.betweenClosed(collisionArea)){
-            BlockState state = client.level.getBlockState(indexedBlock);
-            if(mainVehicle.isColliding(indexedBlock, state) && hasClearSpace(indexedBlock)){
-                hasValidCollision = true;
-            }
+        else{
+            loggedMovement = vehicle.getDeltaMovement();
         }
-        return hasValidCollision;
     }
 
     private boolean hasClearSpace(BlockPos targetBlock){
         //Check if blocks above target block are air with block space
-        //initial and final z positions above the target block to check
-        Block verticalInit = client.level.getBlockState(new BlockPos(targetBlock.getX(), targetBlock.getY() +1, targetBlock.getZ())).getBlock();
-        Block verticalFinal = client.level.getBlockState(new BlockPos(targetBlock.getX(), targetBlock.getY() +1, targetBlock.getZ())).getBlock();
-        if((verticalInit == Blocks.AIR || verticalInit == Blocks.CAVE_AIR || verticalInit == Blocks.VOID_AIR) && (verticalFinal == Blocks.AIR || verticalFinal == Blocks.CAVE_AIR || verticalFinal == Blocks.VOID_AIR)){
-            return true;
-        }
-        else{
-            return false;
-        }
+        return client.level.getBlockState(targetBlock.above(1)).isAir() && client.level.getBlockState(targetBlock.above(2)).isAir();
     }
 
     private double getVehicleVel(Entity mainVehicle){
@@ -70,9 +57,13 @@ public class VehicleManager {
         return mainVehicle.getDeltaMovement().length()*20;  //Length returns hypot per tick, 20 ticks per second
     }
 
-    private void addJumpBoostVector(Entity mainVehicle){
-        mainVehicle.addDeltaMovement(0,1.2,0);
+    private void addJumpBoostVector(Entity mainVehicle, Vec3 loggedMovement){
+        Vec3 targetPose = new Vec3(mainVehicle.getX(), mainVehicle.getY() + 1.1, mainVehicle.getZ());
+        Vec3 targetVel = new Vec3(loggedMovement.x, 0, loggedMovement.z);
+        mainVehicle.setPos(targetPose);
+        mainVehicle.setDeltaMovement(targetVel);
     }
+
 
     public static VehicleManager getInstance(){
         if(vehicle == null){
