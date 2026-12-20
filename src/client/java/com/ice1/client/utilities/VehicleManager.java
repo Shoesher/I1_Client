@@ -55,8 +55,8 @@ public class VehicleManager {
     private boolean hasClearSpace(BlockPos targetBlock){
         //Check if blocks above target block are air with block space
         //initial and final z positions above the target block to check
-        Block verticalInit = client.level.getBlockState(new BlockPos(targetBlock.getX(), targetBlock.getY(), targetBlock.getY() +1)).getBlock();
-        Block verticalFinal = client.level.getBlockState(new BlockPos(targetBlock.getX(), targetBlock.getY(), targetBlock.getY() + 2)).getBlock();
+        Block verticalInit = client.level.getBlockState(new BlockPos(targetBlock.getX(), targetBlock.getY() +1, targetBlock.getZ())).getBlock();
+        Block verticalFinal = client.level.getBlockState(new BlockPos(targetBlock.getX(), targetBlock.getY() +1, targetBlock.getZ())).getBlock();
         if((verticalInit == Blocks.AIR || verticalInit == Blocks.CAVE_AIR || verticalInit == Blocks.VOID_AIR) && (verticalFinal == Blocks.AIR || verticalFinal == Blocks.CAVE_AIR || verticalFinal == Blocks.VOID_AIR)){
             return true;
         }
