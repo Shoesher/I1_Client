@@ -21,9 +21,8 @@ public class I1Client implements ClientModInitializer {
 			VehicleManager.getInstance().autoClimb();
 		});
 
-		ClientReceiveMessageEvents.GAME.register((message, isOverlay) -> {
+		ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, timestamp) -> {
 			//Sends message content to the leaderboard manager list
-			if (isOverlay) return;
 			LeaderboardManager.getInstance().parseLapData(message.getString());
 		});
 
