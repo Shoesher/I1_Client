@@ -1,37 +1,27 @@
 package com.ice1.client.utilities;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.ARGB;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.PositionPath;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class VehicleManager {
     private static VehicleManager vehicle = null;
-    private Minecraft client;
-    private AbstractClientPlayer player;
+    private final Minecraft client;
+    private final AbstractClientPlayer player;
     private Vec3 loggedMovement = new Vec3(0,0,0);
 
     private VehicleManager(){
         client = Minecraft.getInstance();
         player = client.player;
-    }
-
-    public void manageAcceleration(boolean throttleInput){
-
-    }
-
-    public void manageBraking(boolean brakeInput){
-
     }
 
     public void autoClimb(){
@@ -40,16 +30,44 @@ public class VehicleManager {
         Entity vehicle = player.getVehicle();
         if(vehicle == null) return;
         if(vehicle.horizontalCollision && (getVehicleVel(vehicle) > 0)){
-            addJumpBoostVector(vehicle, loggedMovement);
+            if(hasClearSpace(getCollisionBlock(vehicle.getBoundingBox()))) addJumpBoostVector(vehicle, loggedMovement);
         }
         else{
             loggedMovement = vehicle.getDeltaMovement();
         }
     }
 
-    private boolean hasClearSpace(BlockPos targetBlock){
+    private boolean hasClearSpace(List<BlockPos> targetBlocks){
         //Check if blocks above target block are air with block space
-        return client.level.getBlockState(targetBlock.above(1)).isAir() && client.level.getBlockState(targetBlock.above(2)).isAir();
+        boolean isValid = false;
+        for(BlockPos indexBlock: targetBlocks){
+            boolean clearSpace = client.level.getBlockState(indexBlock.above(1)).isAir();
+            if((client.level.getBlockState(indexBlock).is(BlockTags.ICE) && (clearSpace))){
+                isValid = true;
+            }
+        }
+        return isValid;
+    }
+
+    private List<BlockPos> getCollisionBlock(AABB hitbox){
+        AABB collisionBox = hitbox.inflate(0.05,0,0.05);
+        List<BlockPos> collidedBlocks = new ArrayList<>();
+        BlockPos minPos = BlockPos.containing(collisionBox.minX, collisionBox.minY, collisionBox.minZ);
+        BlockPos maxPos = BlockPos.containing(collisionBox.maxX, collisionBox.maxY, collisionBox.maxZ);
+
+        for (BlockPos pos : BlockPos.betweenClosed(minPos, maxPos)) {
+            BlockState state = client.level.getBlockState(pos);
+            if (state.isAir()) continue;
+
+            VoxelShape collisionShape = state.getCollisionShape(client.level, pos);
+            if (!collisionShape.isEmpty()) {
+                AABB blockWorldBox = collisionShape.bounds().move(pos);
+                if (collisionBox.intersects(blockWorldBox)) {
+                    collidedBlocks.add(pos.immutable());
+                }
+            }
+        }
+        return collidedBlocks;
     }
 
     private double getVehicleVel(Entity mainVehicle){
