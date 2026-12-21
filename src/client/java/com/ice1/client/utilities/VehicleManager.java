@@ -24,11 +24,11 @@ public class VehicleManager {
         player = client.player;
     }
 
-    public void autoClimb(){
+    public void autoClimb(boolean raceActive){
         //check if colliding with a block 1 block higher than the entity
         //and check if velocity is above 0
         Entity vehicle = player.getVehicle();
-        if(vehicle == null) return;
+        if(vehicle == null || !raceActive) return;
         if(vehicle.horizontalCollision && (getVehicleVel(vehicle) > 0)){
             if(hasClearSpace(getCollisionBlock(vehicle.getBoundingBox()))) addJumpBoostVector(vehicle, loggedMovement);
         }

@@ -1,0 +1,141 @@
+package com.ice1.client.utilities.ManageGame;
+
+import com.ice1.client.constants.Formatting;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.level.block.Block;
+import com.ice1.client.constants.BlocksMap;
+import java.util.Timer;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+public class LapManager {
+    private static LapManager laps = null;
+
+    public int playerLaps = 0;
+    public int targetLaps = 0;
+    private final Minecraft client = Minecraft.getInstance();
+    private final BlocksMap mainBlockMap = BlocksMap.getInstance();
+    private final LocationManager locator = LocationManager.getInstance();
+    private final ScoreManager score = ScoreManager.getInstance();
+    private final LeaderboardManager board = LeaderboardManager.getInstance();
+    //The horse elevates the player by more than one block
+    private Block standingBlock;
+    private Block cachedBlock;
+    private final AtomicBoolean isOnCooldown = new AtomicBoolean(false);
+    private final Timer timer = new Timer();
+    private final int targetTicks = 600;
+    private int ticksCounter = targetTicks + 1;
+    public boolean timerActive = false;
+    private String time = "0:00";
+
+    public String getLapData(){
+        //Construct a message which includes all major race data
+        String username = client.getUser().getName();
+        return Formatting.PREFIX + Formatting.SEPERATOR + playerLaps;
+    }
+
+    private String getFinishData(){
+        return Formatting.PREFIX + Formatting.SEPERATOR + (targetLaps + 1);
+    }
+
+    private void lapCooldownManager(){
+        //flips a variable based on timing
+        if(ticksCounter > targetTicks){
+            isOnCooldown.set(false);
+        }
+        else{
+            isOnCooldown.set(true);
+        }
+    }
+
+    private void blockLapCounter(){
+        ticksCounter++;
+        targetLaps = mainBlockMap.raceBlocks.get(standingBlock);
+        if (getValidBlock() && !isOnCooldown.get()){
+            if(playerLaps < targetLaps) {
+                //index player lap
+                playerLaps += 1;
+                ticksCounter = 0;
+                timerActive = true;
+                cacheBlock();
+                client.getConnection().sendChat(getLapData());
+                client.getConnection().sendChat(time);
+                board.recordSelfLap(client.getUser().getName(), playerLaps);
+            }
+            else{
+                //post race cooldown
+                ticksCounter = 0;
+                isOnCooldown.set(true);
+                client.getConnection().sendChat(getFinishData());
+                client.getConnection().sendChat(time);
+                board.recordSelfLap(client.getUser().getName(), targetLaps + 1);
+                //score.calcPoints(board.finalPos, cachedBlock);
+                locator.teleportLobby();
+                //score.displayPoints();
+                resetLapCounter();
+            }
+        }
+    }
+
+    private void resetLapCounter(){
+        //resets everything to the original starting point for the next race
+        playerLaps = 0;
+        targetLaps = 0;
+        board.clearLapLogs();
+        timerActive = false;
+        isOnCooldown.set(false);
+        time = "0:00";
+    }
+
+    public void startTimer(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, int drawX, int drawY){
+        if(timerActive){
+            int rawSeconds = ticksCounter/20;
+            int calcMinutes = rawSeconds/60;
+            int calcSeconds = rawSeconds%60;
+
+            String text1 = "Lap " + calcMinutes + ":" + String.format("%02d", calcSeconds);
+            time = text1;
+            graphics.text(client.font, text1, drawX, drawY, ARGB.color(255, 248, 205, 2));
+        }
+        else{
+            String text1 = "Lap " + "0:00";
+            graphics.text(client.font, text1, drawX, drawY, ARGB.color(255, 248, 205, 2));
+        }
+    }
+
+    private boolean getValidBlock(){
+        boolean onValidBlock = false;
+        BlockPos targetBlock = client.player.blockPosition();
+        standingBlock = client.level.getBlockState(targetBlock).getBlock();
+        return mainBlockMap.raceBlocks.containsKey(standingBlock);
+    }
+
+    private void cacheBlock(){
+        BlockPos targetBlock = client.player.blockPosition().below(1);
+        cachedBlock = client.level.getBlockState(targetBlock).getBlock();
+    }
+
+    //run periodically
+    public void runLapCounter(){
+        ticksCounter++;
+        lapCooldownManager();
+        if(!getValidBlock()){
+            return;
+        }
+        blockLapCounter();
+    }
+
+    public static LapManager getInstance(){
+        if(laps == null){
+            laps = new LapManager();
+        }
+        return laps;
+    }
+
+    public Timer getTimer() {
+        return timer;
+    }
+}
