@@ -18,7 +18,7 @@ public class I1Client implements ClientModInitializer {
 			if (client.level == null) return;
 			if (client.player == null) return;
 			LapManager.getInstance().runLapCounter();
-			VehicleManager.getInstance().autoClimb(LapManager.getInstance().timerActive);
+			VehicleManager.getInstance().autoClimb();
 		});
 
 		ClientReceiveMessageEvents.GAME.register((message, isOverlay) -> {

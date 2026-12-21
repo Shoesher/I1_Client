@@ -16,19 +16,17 @@ import java.util.List;
 public class VehicleManager {
     private static VehicleManager vehicle = null;
     private final Minecraft client;
-    private final AbstractClientPlayer player;
     private Vec3 loggedMovement = new Vec3(0,0,0);
 
     private VehicleManager(){
         client = Minecraft.getInstance();
-        player = client.player;
     }
 
-    public void autoClimb(boolean raceActive){
+    public void autoClimb(){
         //check if colliding with a block 1 block higher than the entity
         //and check if velocity is above 0
-        Entity vehicle = player.getVehicle();
-        if(vehicle == null || !raceActive) return;
+        Entity vehicle = client.player.getVehicle();
+        if(vehicle == null) return;
         if(vehicle.horizontalCollision && (getVehicleVel(vehicle) > 0)){
             if(hasClearSpace(getCollisionBlock(vehicle.getBoundingBox()))) addJumpBoostVector(vehicle, loggedMovement);
         }
