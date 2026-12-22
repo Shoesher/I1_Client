@@ -1,7 +1,6 @@
 package com.ice1.client.utilities;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
@@ -25,6 +24,7 @@ public class VehicleManager {
     public void autoClimb(){
         //check if colliding with a block 1 block higher than the entity
         //and check if velocity is above 0
+        assert client.player != null;
         Entity vehicle = client.player.getVehicle();
         if(vehicle == null) return;
         if(vehicle.horizontalCollision && (getVehicleVel(vehicle) > 0)){
@@ -39,6 +39,7 @@ public class VehicleManager {
         //Check if blocks above target block are air with block space
         boolean isValid = false;
         for(BlockPos indexBlock: targetBlocks){
+            assert client.level != null;
             boolean clearSpace = client.level.getBlockState(indexBlock.above(1)).isAir();
             if((client.level.getBlockState(indexBlock).is(BlockTags.ICE) && (clearSpace))){
                 isValid = true;
@@ -54,6 +55,7 @@ public class VehicleManager {
         BlockPos maxPos = BlockPos.containing(collisionBox.maxX, collisionBox.maxY, collisionBox.maxZ);
 
         for (BlockPos pos : BlockPos.betweenClosed(minPos, maxPos)) {
+            assert client.level != null;
             BlockState state = client.level.getBlockState(pos);
             if (state.isAir()) continue;
 
@@ -71,6 +73,13 @@ public class VehicleManager {
     private double getVehicleVel(Entity mainVehicle){
         //returns blocks per second
         return mainVehicle.getDeltaMovement().length()*20;  //Length returns hypot per tick, 20 ticks per second
+    }
+
+    public double getVel(Entity mainVehicle){
+        if(mainVehicle == null) return 0;
+        else{
+            return mainVehicle.getDeltaMovement().length()*20;
+        }
     }
 
     private void addJumpBoostVector(Entity mainVehicle, Vec3 loggedMovement){

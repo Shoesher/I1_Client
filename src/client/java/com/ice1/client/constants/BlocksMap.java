@@ -27,7 +27,7 @@ public class BlocksMap {
             Map.entry(Blocks.GLAZED_TERRACOTTA.orange(), 4), //city 2
             Map.entry(Blocks.WET_SPONGE, 4), //jungle 2
             Map.entry(Blocks.CHISELED_COPPER.waxed().weathered(), 4), //jp 2
-            Map.entry(Blocks.GILDED_BLACKSTONE, 2), //big
+            Map.entry(Blocks.ICE, 2), //big
             Map.entry(Blocks.NETHER_QUARTZ_ORE, 1) //quali
     );
 
@@ -43,7 +43,7 @@ public class BlocksMap {
             Map.entry(Blocks.GLAZED_TERRACOTTA.orange(), 1.55), //city 2
             Map.entry(Blocks.WET_SPONGE, 1.65), //jungle 2
             Map.entry(Blocks.CHISELED_COPPER.waxed().weathered(), 1.9), //jp 2
-            Map.entry(Blocks.GILDED_BLACKSTONE, 2.35), //big
+            Map.entry(Blocks.ICE, 2.35), //big
             Map.entry(Blocks.NETHER_QUARTZ_ORE, 0.0) //quali
     );
 

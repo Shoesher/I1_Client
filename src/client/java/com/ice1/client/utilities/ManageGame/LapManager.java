@@ -1,5 +1,6 @@
 package com.ice1.client.utilities.ManageGame;
 
+import com.ice1.client.I1Client;
 import com.ice1.client.constants.Formatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -90,20 +91,29 @@ public class LapManager {
         time = "0:00";
     }
 
-    public void startTimer(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, int drawX, int drawY){
-        if(timerActive){
-            int rawSeconds = ticksCounter/20;
-            int calcMinutes = rawSeconds/60;
-            int calcSeconds = rawSeconds%60;
+    public void resetLapsManual(){
+        if(I1Client.resetKey.consumeClick()){
+            resetLapCounter();
+        }
+    }
 
-            String text1 = "Lap " + calcMinutes + ":" + String.format("%02d", calcSeconds);
-            time = text1;
-            graphics.text(client.font, text1, drawX, drawY, ARGB.color(255, 248, 205, 2));
+    public void startTimer(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, int drawX, int drawY){
+        String text = "Lap 0:00.000";
+
+        if(timerActive){
+            // 1 tick = 50 ms; the partial tick fills in the time between ticks
+            float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+            long totalMillis = (long) ((ticksCounter + partialTick) * 50);
+
+            long minutes = totalMillis / 60000;
+            long seconds = (totalMillis / 1000) % 60;
+            long millis = totalMillis % 1000;
+
+            text = String.format("Lap %d:%02d.%03d", minutes, seconds, millis);
+            time = text;
         }
-        else{
-            String text1 = "Lap " + "0:00";
-            graphics.text(client.font, text1, drawX, drawY, ARGB.color(255, 248, 205, 2));
-        }
+
+        graphics.text(client.font, text, drawX, drawY, ARGB.color(255, 248, 205, 2));
     }
 
     private boolean getValidBlock(){

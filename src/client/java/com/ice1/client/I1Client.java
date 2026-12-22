@@ -2,15 +2,22 @@ package com.ice1.client;
 
 import com.ice1.client.utilities.ManageGame.LapManager;
 import com.ice1.client.utilities.ManageGame.LeaderboardManager;
+import com.ice1.client.utilities.UIManager;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import com.ice1.client.utilities.VehicleManager;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 
+import static org.apache.logging.log4j.Level.CATEGORY;
+
 public class I1Client implements ClientModInitializer {
+	public static KeyMapping resetKey;
 	@Override
 	public void onInitializeClient() {
 		//Periodic
@@ -19,7 +26,18 @@ public class I1Client implements ClientModInitializer {
 			if (client.player == null) return;
 			LapManager.getInstance().runLapCounter();
 			VehicleManager.getInstance().autoClimb();
+			LapManager.getInstance().resetLapsManual();
 		});
+
+		KeyMapping.Category RESET_CATAGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("ice1client", "controls"));
+		resetKey = KeyMappingHelper.registerKeyMapping(
+				new KeyMapping(
+						"key.reset.toggle", // The translation key for the key mapping.
+						InputConstants.Type.KEYBOARD, // // The type of the keybinding; KEYSYM for keyboard, MOUSE for mouse.
+						InputConstants.KEY_GRAVE, // The GLFW keycode of the key.
+						RESET_CATAGORY
+				)
+		);
 
 		ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, timestamp) -> {
 			//Sends message content to the leaderboard manager list
@@ -29,7 +47,7 @@ public class I1Client implements ClientModInitializer {
 		HudElementRegistry.attachElementBefore(
 				VanillaHudElements.CHAT,
 				Identifier.fromNamespaceAndPath("ice1client", "race_leaderboard"),
-				(graphics) -> LeaderboardManager.getInstance().displayLeaderboard(graphics)
+				(graphics) -> UIManager.getInstance().displayLeaderboard(graphics)
 		);
 	}
 }
