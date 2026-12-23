@@ -16,6 +16,7 @@ public class VehicleManager {
     private static VehicleManager vehicle = null;
     private final Minecraft client;
     private Vec3 loggedMovement = new Vec3(0,0,0);
+    private float loggedYRot = 0.0f;
 
     private VehicleManager(){
         client = Minecraft.getInstance();
@@ -27,11 +28,12 @@ public class VehicleManager {
         assert client.player != null;
         Entity vehicle = client.player.getVehicle();
         if(vehicle == null) return;
-        if(vehicle.horizontalCollision && (getVehicleVel(vehicle) > 0)){
-            if(hasClearSpace(getCollisionBlock(vehicle.getBoundingBox()))) addJumpBoostVector(vehicle, loggedMovement);
+        if(hasClearSpace(getCollisionBlocks(vehicle.getBoundingBox())) && (getVehicleVel(vehicle) > 0)){
+            addJumpBoostVector(vehicle, loggedMovement, loggedYRot);
         }
         else{
             loggedMovement = vehicle.getDeltaMovement();
+            loggedYRot = vehicle.getYRot();
         }
     }
 
@@ -48,8 +50,8 @@ public class VehicleManager {
         return isValid;
     }
 
-    private List<BlockPos> getCollisionBlock(AABB hitbox){
-        AABB collisionBox = hitbox.inflate(0.05,0,0.05);
+    private List<BlockPos> getCollisionBlocks(AABB hitbox){
+        AABB collisionBox = hitbox.inflate(0.1,0,0.1);
         List<BlockPos> collidedBlocks = new ArrayList<>();
         BlockPos minPos = BlockPos.containing(collisionBox.minX, collisionBox.minY, collisionBox.minZ);
         BlockPos maxPos = BlockPos.containing(collisionBox.maxX, collisionBox.maxY, collisionBox.maxZ);
@@ -82,11 +84,12 @@ public class VehicleManager {
         }
     }
 
-    private void addJumpBoostVector(Entity mainVehicle, Vec3 loggedMovement){
+    private void addJumpBoostVector(Entity mainVehicle, Vec3 loggedMovement, float loggedYRot){
         Vec3 targetPose = new Vec3(mainVehicle.getX(), mainVehicle.getY() + 1.1, mainVehicle.getZ());
         Vec3 targetVel = new Vec3(loggedMovement.x, 0, loggedMovement.z);
         mainVehicle.setPos(targetPose);
         mainVehicle.setDeltaMovement(targetVel);
+        mainVehicle.setYRot(loggedYRot);
     }
 
 
