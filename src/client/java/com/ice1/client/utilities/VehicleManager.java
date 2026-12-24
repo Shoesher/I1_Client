@@ -28,8 +28,12 @@ public class VehicleManager {
         assert client.player != null;
         Entity vehicle = client.player.getVehicle();
         if(vehicle == null) return;
-        if(hasClearSpace(getCollisionBlocks(vehicle.getBoundingBox())) && (getVehicleVel(vehicle) > 0)){
+
+        if(hasClearSpace(getCollisionBlocks(vehicle.getBoundingBox()))){
             addJumpBoostVector(vehicle, loggedMovement, loggedYRot);
+        }
+        else if(hasValidDrop(vehicle)){
+            addDropBoostVector(vehicle, loggedMovement, loggedYRot);
         }
         else{
             loggedMovement = vehicle.getDeltaMovement();
@@ -50,8 +54,12 @@ public class VehicleManager {
         return isValid;
     }
 
+    private boolean hasValidDrop(Entity mainVehicle){
+        return client.level.getBlockState(mainVehicle.getOnPos()).isAir();
+    }
+
     private List<BlockPos> getCollisionBlocks(AABB hitbox){
-        AABB collisionBox = hitbox.inflate(0.1,0,0.1);
+        AABB collisionBox = hitbox.inflate(0.15,0,0.15);
         List<BlockPos> collidedBlocks = new ArrayList<>();
         BlockPos minPos = BlockPos.containing(collisionBox.minX, collisionBox.minY, collisionBox.minZ);
         BlockPos maxPos = BlockPos.containing(collisionBox.maxX, collisionBox.maxY, collisionBox.maxZ);
@@ -88,6 +96,14 @@ public class VehicleManager {
         Vec3 targetPose = new Vec3(mainVehicle.getX(), mainVehicle.getY() + 1.1, mainVehicle.getZ());
         Vec3 targetVel = new Vec3(loggedMovement.x, 0, loggedMovement.z);
         mainVehicle.setPos(targetPose);
+        mainVehicle.setDeltaMovement(targetVel);
+        mainVehicle.setYRot(loggedYRot);
+    }
+
+    private void addDropBoostVector(Entity mainVehicle, Vec3 loggedMovement, float loggedYRot){
+        //Vec3 targetPose = new Vec3(mainVehicle.getX(), mainVehicle.getY() - 1, mainVehicle.getZ());
+        Vec3 targetVel = new Vec3(loggedMovement.x, -10, loggedMovement.z);
+        //mainVehicle.setPos(targetPose);
         mainVehicle.setDeltaMovement(targetVel);
         mainVehicle.setYRot(loggedYRot);
     }
