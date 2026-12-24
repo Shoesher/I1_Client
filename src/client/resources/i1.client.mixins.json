@@ -3,7 +3,7 @@
 	"package": "com.ice1.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-      "CollisionMixin"
+      "BoatCollisions"
 	],
 	"injectors": {
 		"defaultRequire": 1

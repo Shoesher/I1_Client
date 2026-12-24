@@ -108,7 +108,6 @@ public class VehicleManager {
         mainVehicle.setYRot(loggedYRot);
     }
 
-
     public static VehicleManager getInstance(){
         if(vehicle == null){
             vehicle = new VehicleManager();
