@@ -1,5 +1,6 @@
 package com.ice1.client;
 
+import com.ice1.client.utilities.ManageGame.CamManager;
 import com.ice1.client.utilities.ManageGame.LapManager;
 import com.ice1.client.utilities.ManageGame.LeaderboardManager;
 import com.ice1.client.utilities.UIManager;
@@ -18,6 +19,7 @@ import static org.apache.logging.log4j.Level.CATEGORY;
 
 public class I1Client implements ClientModInitializer {
 	public static KeyMapping resetKey;
+	public static KeyMapping camKey;
 	@Override
 	public void onInitializeClient() {
 		//Periodic
@@ -27,6 +29,7 @@ public class I1Client implements ClientModInitializer {
 			LapManager.getInstance().runLapCounter();
 			VehicleManager.getInstance().autoClimb();
 			LapManager.getInstance().resetLapsManual();
+			CamManager.getInstance().triggerVelCam();
 		});
 
 		KeyMapping.Category RESET_CATAGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("ice1client", "controls"));
@@ -36,6 +39,16 @@ public class I1Client implements ClientModInitializer {
 						InputConstants.Type.KEYBOARD, // // The type of the keybinding; KEYSYM for keyboard, MOUSE for mouse.
 						InputConstants.KEY_GRAVE, // The GLFW keycode of the key.
 						RESET_CATAGORY
+				)
+		);
+
+		KeyMapping.Category CAM_CATAGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("ice1client", "cam"));
+		resetKey = KeyMappingHelper.registerKeyMapping(
+				new KeyMapping(
+						"key.cam.toggle", // The translation key for the key mapping.
+						InputConstants.Type.KEYBOARD, // // The type of the keybinding; KEYSYM for keyboard, MOUSE for mouse.
+						InputConstants.KEY_MINUS, // The GLFW keycode of the key.
+						CAM_CATAGORY
 				)
 		);
 
