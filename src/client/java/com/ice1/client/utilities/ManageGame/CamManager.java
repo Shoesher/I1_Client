@@ -27,38 +27,21 @@ public class CamManager {
             Entity vehicle = client.player.getVehicle();
             if (vehicle == null) return;
 
-            //calculate roations
-            float targetAbsoluteYaw = getVelocityYaw(vehicle.getKnownMovement());
+            Vec3 vel = vehicle.getKnownMovement();
+            if (vel.horizontalDistanceSqr() < 0.0001) return;
 
+            float targetAbsoluteYaw = getVelocityYaw(vel);
             float smoothedYaw = Mth.rotLerp(0.25F, client.player.getYRot(), targetAbsoluteYaw);
+            client.player.setYRot(smoothedYaw);
+            client.player.yRotO = smoothedYaw;
             client.player.setYHeadRot(smoothedYaw);
             client.player.setXRot(client.player.getXRot());
         }
     }
 
     private float getVelocityYaw(Vec3 vel){
-        double xComp = vel.x;
-        double zComp = vel.z;
-        double delta = Math.atan2(zComp, xComp);
-        float velocityYaw = client.player.getYRot();
-
-        if(xComp > 0){
-            if(zComp > 0){
-                velocityYaw = (float) (90-delta);
-            }
-            else{
-                velocityYaw = (float) (90+delta);
-            }
-        }
-        else if(xComp < 0){
-            if(zComp > 0){
-                velocityYaw = (float) (270+delta);
-            }
-            else{
-                velocityYaw = (float) (270-delta);
-            }
-        }
-        return velocityYaw;
+        double deg = Math.toDegrees(Mth.atan2(vel.z, vel.x));
+        return Mth.wrapDegrees((float) (deg - 90.0));
     }
 
 
