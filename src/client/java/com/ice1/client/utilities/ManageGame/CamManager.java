@@ -1,16 +1,11 @@
 package com.ice1.client.utilities.ManageGame;
 
 import com.ice1.client.I1Client;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-
-import static com.ibm.icu.impl.ValidIdentifiers.Datatype.x;
-import static net.minecraft.world.entity.ai.control.MoveControl.MIN_SPEED;
 
 public class CamManager {
     private static CamManager cam = null;
@@ -19,9 +14,9 @@ public class CamManager {
     private Minecraft client = Minecraft.getInstance();
 
     public void triggerVelCam() {
-//        if (I1Client.resetKey.consumeClick()) {
-//            camActive = !camActive;
-//        }
+        if (I1Client.resetKey.consumeClick()) {
+            camActive = !camActive;
+        }
 
         if (!client.options.getCameraType().isFirstPerson()) {
             Entity vehicle = client.player.getVehicle();
@@ -31,12 +26,17 @@ public class CamManager {
             if (vel.horizontalDistanceSqr() < 0.0001) return;
 
             float targetAbsoluteYaw = getVelocityYaw(vel);
+
+            client.player.yRotO = client.player.getYRot();
             float smoothedYaw = Mth.rotLerp(0.25F, client.player.getYRot(), targetAbsoluteYaw);
             client.player.setYRot(smoothedYaw);
-            client.player.yRotO = smoothedYaw;
             client.player.setYHeadRot(smoothedYaw);
             client.player.setXRot(client.player.getXRot());
         }
+    }
+
+    public void renderCam(){
+
     }
 
     private float getVelocityYaw(Vec3 vel){
