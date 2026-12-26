@@ -13,12 +13,14 @@ public class CamManager {
     private boolean camActive = false;
     private Minecraft client = Minecraft.getInstance();
 
-    public void triggerVelCam() {
-        if (I1Client.resetKey.consumeClick()) {
+    public void triggerCam(){
+        if (I1Client.camKey.consumeClick()) {
             camActive = !camActive;
         }
+    }
 
-        if (!client.options.getCameraType().isFirstPerson()) {
+    public void runVelCam() {
+        if (!client.options.getCameraType().isFirstPerson() && camActive) {
             Entity vehicle = client.player.getVehicle();
             if (vehicle == null) return;
 
@@ -27,16 +29,13 @@ public class CamManager {
 
             float targetAbsoluteYaw = getVelocityYaw(vel);
 
+            client.player.yHeadRotO = client.player.getYRot();
             client.player.yRotO = client.player.getYRot();
-            float smoothedYaw = Mth.rotLerp(0.25F, client.player.getYRot(), targetAbsoluteYaw);
-            client.player.setYRot(smoothedYaw);
+            float smoothedYaw = Mth.rotLerp(0.35F, client.player.getYRot(), targetAbsoluteYaw);
+            //client.player.setYRot(smoothedYaw);
             client.player.setYHeadRot(smoothedYaw);
             client.player.setXRot(client.player.getXRot());
         }
-    }
-
-    public void renderCam(){
-
     }
 
     private float getVelocityYaw(Vec3 vel){

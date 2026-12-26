@@ -17,8 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class BoatCollisions{
 	@Inject(method = "canCollideWith(Lnet/minecraft/world/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)
 	private void disableHardCollision(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-		if (LapManager.getInstance().timerActive && (entity instanceof Boat || entity instanceof AbstractClientPlayer)) {
+		if ((entity instanceof Boat || entity instanceof AbstractClientPlayer)) {
 			cir.setReturnValue(false);
 		}
+	}
+
+	@Inject(method = "clampRotation", at = @At("HEAD"), cancellable = true)
+	private void unlockPassengerHeadYaw(Entity passenger, CallbackInfoReturnable<Float> cir) {
+		cir.cancel();
 	}
 }

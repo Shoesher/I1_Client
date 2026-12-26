@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 
@@ -29,7 +30,7 @@ public class I1Client implements ClientModInitializer {
 			LapManager.getInstance().runLapCounter();
 			VehicleManager.getInstance().autoClimb();
 			LapManager.getInstance().resetLapsManual();
-			CamManager.getInstance().triggerVelCam();
+			CamManager.getInstance().triggerCam();
 		});
 
 		KeyMapping.Category RESET_CATAGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("ice1client", "controls"));
@@ -43,7 +44,7 @@ public class I1Client implements ClientModInitializer {
 		);
 
 		KeyMapping.Category CAM_CATAGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("ice1client", "cam"));
-		resetKey = KeyMappingHelper.registerKeyMapping(
+		camKey = KeyMappingHelper.registerKeyMapping(
 				new KeyMapping(
 						"key.cam.toggle", // The translation key for the key mapping.
 						InputConstants.Type.KEYBOARD, // // The type of the keybinding; KEYSYM for keyboard, MOUSE for mouse.
@@ -51,6 +52,8 @@ public class I1Client implements ClientModInitializer {
 						CAM_CATAGORY
 				)
 		);
+
+		LevelRenderEvents.START_MAIN.register(context -> CamManager.getInstance().runVelCam());
 
 		ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, timestamp) -> {
 			//Sends message content to the leaderboard manager list

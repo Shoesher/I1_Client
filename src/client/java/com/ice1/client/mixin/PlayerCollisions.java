@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerCollisions{
     @Inject(method = "push(Lnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"), cancellable = true)
     private void disableHardCollision(Entity entity, CallbackInfo ci) {
-        if (LapManager.getInstance().timerActive && (entity instanceof Boat || entity instanceof AbstractClientPlayer)) {
+        if ((entity instanceof Boat || entity instanceof AbstractClientPlayer)) {
             ci.cancel();
         }
     }
