@@ -24,15 +24,15 @@ public class CamManager {
             Entity vehicle = client.player.getVehicle();
             if (vehicle == null) return;
 
-            Vec3 vel = vehicle.getKnownMovement();
-            if (vel.horizontalDistanceSqr() < 0.0001) return;
+            Vec3 vel = vehicle.getDeltaMovement();
+            if (vel.horizontalDistanceSqr() < 0.001) return;
 
             float targetAbsoluteYaw = getVelocityYaw(vel);
+            //float partialTick = client.getDeltaTracker().getRealtimeDeltaTicks();
 
             client.player.yHeadRotO = client.player.getYRot();
-            client.player.yRotO = client.player.getYRot();
-            float smoothedYaw = Mth.rotLerp(0.35F, client.player.getYRot(), targetAbsoluteYaw);
-            //client.player.setYRot(smoothedYaw);
+            float smoothedYaw = Mth.rotLerp(0.35F, client.player.yHeadRotO, targetAbsoluteYaw);
+            client.player.setYRot(smoothedYaw);
             client.player.setYHeadRot(smoothedYaw);
             client.player.setXRot(client.player.getXRot());
         }

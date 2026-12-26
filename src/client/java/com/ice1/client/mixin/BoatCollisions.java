@@ -24,6 +24,8 @@ public abstract class BoatCollisions{
 
 	@Inject(method = "clampRotation", at = @At("HEAD"), cancellable = true)
 	private void unlockPassengerHeadYaw(Entity passenger, CallbackInfoReturnable<Float> cir) {
-		cir.cancel();
+		if(LapManager.getInstance().timerActive){
+			cir.cancel();
+		}
 	}
 }

@@ -27,7 +27,7 @@ public class LapManager {
     private Block cachedBlock;
     private final AtomicBoolean isOnCooldown = new AtomicBoolean(false);
     private final Timer timer = new Timer();
-    private final int targetTicks = 600;
+    private final int targetTicks = 100;
     private int ticksCounter = targetTicks + 1;
     public boolean timerActive = false;
     private String time = "0:00";
