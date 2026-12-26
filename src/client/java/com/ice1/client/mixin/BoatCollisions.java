@@ -1,5 +1,6 @@
 package com.ice1.client.mixin;
 
+import com.ice1.client.utilities.ManageGame.CamManager;
 import com.ice1.client.utilities.ManageGame.LapManager;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.Entity;
@@ -24,7 +25,7 @@ public abstract class BoatCollisions{
 
 	@Inject(method = "clampRotation", at = @At("HEAD"), cancellable = true)
 	private void unlockPassengerHeadYaw(Entity passenger, CallbackInfoReturnable<Float> cir) {
-		if(LapManager.getInstance().timerActive){
+		if(LapManager.getInstance().timerActive && CamManager.getInstance().camActive){
 			cir.cancel();
 		}
 	}

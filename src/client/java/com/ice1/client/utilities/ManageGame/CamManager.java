@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 public class CamManager {
     private static CamManager cam = null;
 
-    private boolean camActive = false;
+    public boolean camActive = false;
     private Minecraft client = Minecraft.getInstance();
 
     public void triggerCam(){
