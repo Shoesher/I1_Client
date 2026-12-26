@@ -31,7 +31,7 @@ public class CamManager {
             //float partialTick = client.getDeltaTracker().getRealtimeDeltaTicks();
 
             client.player.yHeadRotO = client.player.getYRot();
-            float smoothedYaw = Mth.rotLerp(0.35F, client.player.yHeadRotO, targetAbsoluteYaw);
+            float smoothedYaw = Mth.rotLerp(0.35F, client.player.yHeadRotO, targetAbsoluteYaw); //pivot head angle
             client.player.setYRot(smoothedYaw);
             client.player.setYHeadRot(smoothedYaw);
             client.player.setXRot(client.player.getXRot());
