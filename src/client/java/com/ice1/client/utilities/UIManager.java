@@ -1,5 +1,6 @@
 package com.ice1.client.utilities;
 
+import com.ice1.client.utilities.ManageGame.CamManager;
 import com.ice1.client.utilities.ManageGame.LapManager;
 import com.ice1.client.utilities.ManageGame.LeaderboardManager;
 import net.minecraft.client.Minecraft;
@@ -15,6 +16,31 @@ public class UIManager {
     public void displayLeaderboard(GuiGraphicsExtractor graphics){
         //style
         drawPanel(graphics);
+        drawCam(graphics);
+    }
+
+    private void drawCam(GuiGraphicsExtractor graphics){
+        if(CamManager.getInstance().camActive){
+            String label = "Active";
+            int dotSize = 6;
+            int boxWidth = 8 + dotSize + 6 + client.font.width(label) + 8;
+            int boxHeight = 20;
+            int x = graphics.guiWidth() - boxWidth - 10;
+            int y = 10;
+
+            graphics.fill(x, y, x + boxWidth, y + boxHeight, ARGB.color(150, 0, 0, 0));
+
+            // flashing red dot (two overlapping rects give it rounded corners)
+            if((System.currentTimeMillis() / 500) % 2 == 0){
+                int red = ARGB.color(255, 255, 30, 30);
+                int dotX = x + 8;
+                int dotY = y + 7;
+                graphics.fill(dotX + 1, dotY, dotX + dotSize - 1, dotY + dotSize, red);
+                graphics.fill(dotX, dotY + 1, dotX + dotSize, dotY + dotSize - 1, red);
+            }
+
+            graphics.text(client.font, label, x + 8 + dotSize + 6, y + 6, ARGB.color(255, 255, 255, 255));
+        }
     }
 
     private void drawPanel(GuiGraphicsExtractor graphics){
