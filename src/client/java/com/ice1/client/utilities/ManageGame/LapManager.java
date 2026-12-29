@@ -116,7 +116,7 @@ public class LapManager {
         graphics.text(client.font, text, drawX, drawY, ARGB.color(255, 248, 205, 2));
     }
 
-    private boolean getValidBlock(){
+    public boolean getValidBlock(){
         boolean onValidBlock = false;
         BlockPos targetBlock = client.player.blockPosition();
         standingBlock = client.level.getBlockState(targetBlock).getBlock();
