@@ -22,6 +22,7 @@ public class I1 implements ModInitializer {
 		// Proceed with mild caution.
 
 		LOGGER.info("Hello Fabric world!");
+		
 	}
 
 	public static Identifier id(String path) {

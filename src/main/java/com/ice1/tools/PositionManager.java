@@ -5,6 +5,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -18,6 +20,7 @@ public class PositionManager {
     private final RaceMap mainBlockMap = RaceMap.getInstance();
     Map<BlockPos, Integer> timingTable = new HashMap<>();
     List<String> leaderboard = new ArrayList<>();
+
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// Setup command for the server to set a table
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -61,6 +64,7 @@ public class PositionManager {
 
     //
     private List<BlockPos> getBlocksFromOrigin(BlockPos origin){
+        //change logic so it checks diagonals too
         List<BlockPos> adjBlocks = new ArrayList<>();
         for(Direction dir : Direction.values()){
             //goes to through each direction and gets it's block relative to the origin
@@ -75,13 +79,69 @@ public class PositionManager {
     /// Live position mapping
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    List<String> getPlayerRankings(){
-
+    //run every tick
+    List<String> getPlayerRankings(MinecraftServer server){
+        //create a list of players that are actively in boats
+        List<ServerPlayer> racers = getRacers(server.getPlayerList().getPlayers());  //only run after a race has started
+        for(ServerPlayer player : racers){
+            //sort bezierposes of each player through the timing map
+            //return that data
+            int trackProg = timingTable.get(interpolateBezierPose(player, server)); //higher is better
+        }
     }
 
-    
+    //do the bottom operations client side every tick and send the found position to the server, let the server sort it out
+    BlockPos interpolateBezierPose(ServerPlayer player, MinecraftServer server){
+        Entity mainVehicle = player.getVehicle();
+        BlockPos currentPose = new BlockPos(mainVehicle.getBlockX(), mainVehicle.getVehicle().getBlockY(), player.getVehicle().getBlockZ());
+        Direction[] validDirs = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+        //Interpolate closest and compare to logged pose (if multiple same distance choose the closest west)
+        List<BlockPos> possiblePoses = getInterpolatedBlocks(currentPose, server);
+        if(possiblePoses.size() > 1){
+            //get a direction
+            for(Direction dir : validDirs){
+                if(!possiblePoses.contains(currentPose.relative(dir))){
+                    return currentPose.relative(dir);
+                    break;
+                }
+            }
+        }
+        else{
+            return possiblePoses.get(0);
+        }
+    }
 
-    //find a way to send player rankings
+    //helper methods
+    List<ServerPlayer> getRacers(List<ServerPlayer> allPlayers){
+        List<ServerPlayer> validPlayers = new ArrayList<>();
+        for(ServerPlayer player : allPlayers){
+            if(player.getVehicle() != null) validPlayers.add(player);
+        }
+        return validPlayers;
+    }
+
+    //get candidate blocks
+    List<BlockPos> getInterpolatedBlocks(BlockPos currentPose, MinecraftServer server){
+        Direction[] validDirs = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+        List<BlockPos> interpolatedBlocks = new ArrayList<>();
+        int steps = 1;
+        boolean inflate = true;
+        while(inflate){
+            for(Direction dir : validDirs){
+                BlockPos candidate = currentPose.below(steps).relative(dir);
+                if(server.overworld().getBlockState(candidate).getBlock() == Blocks.RESPAWN_ANCHOR){
+                    interpolatedBlocks.add(candidate);
+                    inflate = false;
+                }
+                else{
+                    steps += 1;
+                }
+            }
+        }
+        return interpolatedBlocks;
+    }
+
+    //find a way to send player rankings using payloads
 
     public static PositionManager getInstance(){
         if(pos == null){
