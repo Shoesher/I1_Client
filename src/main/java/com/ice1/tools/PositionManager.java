@@ -1,26 +1,22 @@
 package com.ice1.tools;
 
 import com.ice1.I1;
-import com.ice1.constants.RaceMap;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.*;
 
 public class PositionManager {
     private static PositionManager pos = null;
-    private final RaceMap mainBlockMap = RaceMap.getInstance();
     Map<BlockPos, Integer> timingTable = new HashMap<>();
-    public Map<ServerPlayer, Integer> lapTable = new HashMap<>();
-    public Map<ServerPlayer, Boolean> finishTable = new HashMap<>();
-    List<String> leaderboard = new ArrayList<>();
+    public final Map<UUID, Integer> lapTable = new HashMap<>();
+    public final Set<UUID> finished = new HashSet<>();
+    private boolean running = false;
     private final Map<UUID, Integer> lastProgress = new HashMap<>();
     private record Standing(String name, int lap, int progress) {}
 
@@ -48,48 +44,47 @@ public class PositionManager {
         }
     }
 
-    public void clearTimingTable(){
+    public void startRace(BlockPos start, MinecraftServer server){
+        stopRace(server);
+        fillTimingTable(start, server);
+        running = true;
+    }
+
+    public void stopRace(MinecraftServer server){
+        running = false;
         timingTable.clear();
-    }
-
-    public void clearLaps(){
         lapTable.clear();
+        finished.clear();
+        lastProgress.clear();
+        broadcast(server, List.of());
     }
 
-    public void clearFinish(){
-        finishTable.clear();
+    public void tickRace(MinecraftServer server){
+        if(!running) return;
+        if(!finished.isEmpty() && activeRacers(server).isEmpty()){
+            stopRace(server);
+            return;
+        }
+        broadcast(server, getPlayerRankings(server));
     }
 
-    public void clearLeaderboard(){
-        leaderboard.clear();
+    private List<ServerPlayer> activeRacers(MinecraftServer server){
+        return getRacers(server.getPlayerList().getPlayers()).stream()
+                .filter(p -> lapTable.getOrDefault(p.getUUID(), 0) >= 1)
+                .filter(p -> !finished.contains(p.getUUID()))
+                .toList();
     }
 
-    //finish condition, forces count to go ahead after the source block
-    private boolean getFinish(BlockPos origin, BlockPos source, MinecraftServer server){
-        List<BlockPos> adjBlocks = getBlocksFromOrigin(origin);
-        boolean validFinish = false;
-        for(BlockPos pos : adjBlocks){
-            if((mainBlockMap.isReverse.containsKey(server.overworld().getBlockState(pos).getBlock()))  && !(source == origin)){
-                validFinish = true;
+    private void broadcast(MinecraftServer server, List<String> names){
+        I1.LeaderboardPayload payload = new I1.LeaderboardPayload(names);
+        for(ServerPlayer player : server.getPlayerList().getPlayers()){
+            if(ServerPlayNetworking.canSend(player, I1.LeaderboardPayload.TYPE)){
+                ServerPlayNetworking.send(player, payload);
             }
         }
-        return validFinish;
     }
 
     //find the next entry block in the map
-    private BlockPos getNextBlock(BlockPos origin, Block targetBlock, MinecraftServer server, int counter){
-        BlockPos nextLogged = null;
-        List<BlockPos> adjBlocks = getBlocksFromOrigin(origin);
-        //also try getting blocks states with aabb boxes
-        for(BlockPos pos : adjBlocks){
-            if((server.overworld().getBlockState(origin).getBlock() == targetBlock) && (!timingTable.containsKey(pos))){
-                nextLogged = pos;
-                counter += 1;
-                timingTable.put(nextLogged, counter);
-            }
-        }
-        return nextLogged;
-    }
 
     //
     private List<BlockPos> getBlocksFromOrigin(BlockPos origin){
@@ -113,7 +108,7 @@ public class PositionManager {
         List<Standing> standings = new ArrayList<>();
 
         for (ServerPlayer player : getRacers(server.getPlayerList().getPlayers())) {
-            Integer progress = timingTable.get(interpolateBezierPose(player, server));
+            Integer progress = timingTable.get(interpolateBezierPose(player));
             if (progress != null) lastProgress.put(player.getUUID(), progress);
 
             standings.add(new Standing(
@@ -130,22 +125,22 @@ public class PositionManager {
     }
 
     //do the bottom operations client side every tick and send the found position to the server, let the server sort it out
-    BlockPos interpolateBezierPose(ServerPlayer player, MinecraftServer server){
+    BlockPos interpolateBezierPose(ServerPlayer player){
         BlockPos interpolatedPose = null;
-        Entity mainVehicle = player.getVehicle();
-        BlockPos currentPose = new BlockPos(mainVehicle.getBlockX(), mainVehicle.getVehicle().getBlockY(), player.getVehicle().getBlockZ());
-        Direction[] validDirs = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
-        int maxSteps = 5;
+        double bestDist = Double.MAX_VALUE;
+        BlockPos currentPose = player.getVehicle().blockPosition();
+        int maxSteps = 6;
 
-        for(int steps = 1; steps <= maxSteps; steps++){
-            BlockPos below = currentPose.below(steps);
-            if (timingTable.containsKey(below)) return below;
-            for (Direction dir : validDirs) {
-                BlockPos side = below.relative(dir);
-                if (timingTable.containsKey(side)) return side;
+        for (BlockPos p : BlockPos.betweenClosed(
+                currentPose.offset(-maxSteps, -5, -maxSteps), currentPose.offset(maxSteps, 0, maxSteps))) {
+            double dist = p.distSqr(currentPose);
+            if (dist < bestDist && timingTable.containsKey(p)) {
+                interpolatedPose = p.immutable();
+                bestDist = dist;
             }
         }
-        return null;
+
+        return interpolatedPose;
     }
 
     //helper methods
@@ -157,68 +152,6 @@ public class PositionManager {
         return validPlayers;
     }
 
-    public void endRace(){
-            clearLaps();
-            clearTimingTable();
-            clearFinish();
-            clearLeaderboard();
-    }
-
-    public boolean isRaceFinished(MinecraftServer server){
-        boolean isDone = true;
-        for(ServerPlayer player : getRacers(server.getPlayerList().getPlayers())){
-            if(!finishTable.get(player)){
-                isDone = false;
-                break;
-            }
-        }
-        return isDone;
-    }
-
-    //get candidate blocks
-    List<BlockPos> getInterpolatedBlocks(BlockPos currentPose, MinecraftServer server){
-        Direction[] validDirs = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
-        List<BlockPos> interpolatedBlocks = new ArrayList<>();
-        int steps = 1;
-        boolean inflate = true;
-        while(inflate){
-            for(Direction dir : validDirs){
-                BlockPos candidate = currentPose.below(steps).relative(dir);
-                if(server.overworld().getBlockState(candidate).getBlock() == Blocks.RESPAWN_ANCHOR){
-                    interpolatedBlocks.add(candidate);
-                    inflate = false;
-                }
-                else{
-                    steps += 1;
-                }
-            }
-        }
-        return interpolatedBlocks;
-    }
-
-    private void sendLeaderboard(MinecraftServer server){
-        List<String> ranked = getPlayerRankings(server);
-        I1.LeaderboardPayload payload = new I1.LeaderboardPayload(List.copyOf(ranked));
-
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (ServerPlayNetworking.canSend(player, I1.LeaderboardPayload.TYPE)) {
-                ServerPlayNetworking.send(player, payload);
-            }
-        }
-    }
-
-    public void runRace(MinecraftServer server){
-        if(!isRaceFinished(server)){
-            sendLeaderboard(server);
-        }
-        else{
-            //clear once and send all clients a blank leaderboard
-            endRace();
-            sendLeaderboard(server);
-        }
-    }
-
-    //find a way to send player rankings using payloads
     public static PositionManager getInstance(){
         if(pos == null){
             pos = new PositionManager();
