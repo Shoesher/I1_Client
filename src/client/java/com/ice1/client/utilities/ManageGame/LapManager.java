@@ -1,7 +1,9 @@
 package com.ice1.client.utilities.ManageGame;
 
+import com.ice1.I1;
 import com.ice1.client.I1Client;
 import com.ice1.client.constants.Formatting;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -65,6 +67,8 @@ public class LapManager {
                 client.getConnection().sendChat(getLapData());
                 client.getConnection().sendChat(time);
                 board.recordSelfLap(client.getUser().getName(), playerLaps);
+                ClientPlayNetworking.send(new I1.LapPayload(playerLaps));   //send laps to the server
+                ClientPlayNetworking.send(new I1.FinishPayload(false));
             }
             else{
                 //post race cooldown
@@ -77,6 +81,8 @@ public class LapManager {
                 locator.teleportLobby();
                 //score.displayPoints();
                 resetLapCounter();
+                //tell server race is done
+                ClientPlayNetworking.send(new I1.FinishPayload(true));
             }
         }
     }

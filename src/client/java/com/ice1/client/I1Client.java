@@ -1,5 +1,6 @@
 package com.ice1.client;
 
+import com.ice1.I1;
 import com.ice1.client.utilities.ManageGame.CamManager;
 import com.ice1.client.utilities.ManageGame.LapManager;
 import com.ice1.client.utilities.ManageGame.LeaderboardManager;
@@ -10,6 +11,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import com.ice1.client.utilities.VehicleManager;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -65,5 +68,11 @@ public class I1Client implements ClientModInitializer {
 				Identifier.fromNamespaceAndPath("ice1client", "race_leaderboard"),
 				(graphics) -> UIManager.getInstance().displayLeaderboard(graphics)
 		);
+
+		ClientPlayNetworking.registerGlobalReceiver(I1.LeaderboardPayload.TYPE, (payload, context) ->
+				UIManager.getInstance().setRankings(payload.names()));
+
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+				UIManager.getInstance().setRankings(null));
 	}
 }

@@ -7,16 +7,24 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 
+import java.util.List;
+
 public class UIManager {
     private static UIManager ui = null;
 
     Minecraft client = Minecraft.getInstance();
+    private List<String> rankings = null;
+
+    public void setRankings(List<String> names){
+        rankings = names;
+    }
 
     //Display
     public void displayLeaderboard(GuiGraphicsExtractor graphics){
         //style
         drawPanel(graphics);
         drawCam(graphics);
+        drawLeaderboard(graphics);
     }
 
     private void drawCam(GuiGraphicsExtractor graphics){
@@ -95,6 +103,37 @@ public class UIManager {
 
         int timerX = lapX + 8 + lapFractionWidth + timerGap;
         LapManager.getInstance().startTimer(graphics, client.getDeltaTracker(), timerX, panelY + 6);
+    }
+
+    private void drawLeaderboard(GuiGraphicsExtractor graphics){
+        if(rankings == null || rankings.isEmpty()) return; // blank
+
+        int x = 10;
+        int y = 38; // just below the top panel
+        int rowHeight = 14;
+        int posBoxWidth = 24;
+
+        int nameWidth = 0;
+        for(String name : rankings){
+            nameWidth = Math.max(nameWidth, client.font.width(name));
+        }
+        int right = x + posBoxWidth + nameWidth + 16;
+
+        for(int i = 0; i < rankings.size(); i++){
+            String name = rankings.get(i);
+            String pos = String.valueOf(i + 1);
+            int rowY = y + i * rowHeight;
+            boolean isMe = name.equals(client.getUser().getName());
+
+            graphics.fill(x, rowY, x + posBoxWidth, rowY + rowHeight, getPositionAccentColor(i + 1));
+            graphics.fill(x + posBoxWidth, rowY, right, rowY + rowHeight,
+                    ARGB.color(isMe ? 200 : 120, 10, 10, 14));
+
+            graphics.text(client.font, pos, x + (posBoxWidth - client.font.width(pos)) / 2, rowY + 3,
+                    ARGB.color(255, 20, 20, 20));
+            graphics.text(client.font, name, x + posBoxWidth + 8, rowY + 3,
+                    ARGB.color(255, 255, 255, 255));
+        }
     }
 
     private int getPositionAccentColor(int pos){

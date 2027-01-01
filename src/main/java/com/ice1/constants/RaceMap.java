@@ -29,14 +29,14 @@ public class RaceMap {
             Map.entry(Blocks.CHISELED_RESIN_BRICKS, 8) //beach 4
     );
 
-    private final BlockPos desertFCoords= new BlockPos(286, 8, 648);
-    private final BlockPos desertRCoords= new BlockPos(286, 8, 652);
+    private final BlockPos desertFCoords= new BlockPos(286, 7, 648);
+    private final BlockPos desertRCoords= new BlockPos(286, 7, 652);
 
-    private final BlockPos beachFCoords= new BlockPos(311, 8, 42);
-    private final BlockPos beachRCoords= new BlockPos(308, 8, 42);
+    private final BlockPos beachFCoords= new BlockPos(311, 7, 42);
+    private final BlockPos beachRCoords= new BlockPos(308, 7, 42);
 
-    private final BlockPos mountainFCoords= new BlockPos(680, 8, 257);
-    private final BlockPos mountainRCoords= new BlockPos(680, 8, 654);
+    private final BlockPos mountainFCoords= new BlockPos(680, 7, 257);
+    private final BlockPos mountainRCoords= new BlockPos(680, 7, 654);
 
     //constructor with objects
     public Map<String, BlockPos> sourceBlocks = Map.ofEntries(
