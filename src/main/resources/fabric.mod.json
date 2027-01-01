@@ -12,7 +12,7 @@
 		"sources": "https://github.com/FabricMC/fabric-example-mod"
 	},
 	"license": "CC0-1.0",
-	"icon": "assets/i1/icon.png",
+	"icon": "assets/i1/Ice_JE4_BE6.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
