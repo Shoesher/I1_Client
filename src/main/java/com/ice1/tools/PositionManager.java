@@ -18,7 +18,7 @@ public class PositionManager {
     public final Set<UUID> finished = new HashSet<>();
     private boolean running = false;
     private final Map<UUID, Integer> lastProgress = new HashMap<>();
-    private record Standing(String name, int lap, int progress) {}
+    private record Standing(String name, int progress) {}
 
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// Setup command for the server to set a table
@@ -108,18 +108,16 @@ public class PositionManager {
         List<Standing> standings = new ArrayList<>();
 
         for (ServerPlayer player : getRacers(server.getPlayerList().getPlayers())) {
-            Integer progress = timingTable.get(interpolateBezierPose(player));
-            if (progress != null) lastProgress.put(player.getUUID(), progress);
-
-            standings.add(new Standing(
-                    player.getScoreboardName(), // their username
-                    lapTable.getOrDefault(player, 0),
-                    lastProgress.getOrDefault(player.getUUID(), 0)));
+            //use laps to account for progress
+            Integer pose = timingTable.get(interpolateBezierPose(player));
+            if(pose != null) {
+                int progress = pose + lapTable.getOrDefault(player.getUUID(), 0)*timingTable.size();
+                lastProgress.put(player.getUUID(), progress);
+            }
+            standings.add(new Standing(player.getScoreboardName(), lastProgress.getOrDefault(player.getUUID(), 0)));
         }
 
-        standings.sort(Comparator.comparingInt(Standing::lap)
-                .thenComparingInt(Standing::progress)
-                .reversed()); // highest first
+        standings.sort(Comparator.comparingInt(Standing::progress).reversed()); // highest first
 
         return standings.stream().map(Standing::name).toList();
     }

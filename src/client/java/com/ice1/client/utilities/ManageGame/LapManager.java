@@ -100,6 +100,7 @@ public class LapManager {
     public void resetLapsManual(){
         if(I1Client.resetKey.consumeClick()){
             resetLapCounter();
+            ClientPlayNetworking.send(new I1.LapPayload(0));
         }
     }
 

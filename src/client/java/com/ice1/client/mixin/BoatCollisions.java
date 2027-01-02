@@ -21,7 +21,7 @@ public abstract class BoatCollisions{
 	//decrease collision
 	@Inject(method = "canCollideWith(Lnet/minecraft/world/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)
 	private void disableHardCollision(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-		if ((entity instanceof Boat || entity instanceof AbstractClientPlayer)) {
+		if ((entity instanceof Boat || entity instanceof Player)) {
 			cir.setReturnValue(false);
 		}
 	}
